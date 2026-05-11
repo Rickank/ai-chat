@@ -3,6 +3,7 @@ package com.rickards.ai.chat.controller;
 import com.rickards.ai.chat.model.ChatRequest;
 import com.rickards.ai.chat.model.ChatResponse;
 import com.rickards.ai.chat.service.ChatService;
+import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
@@ -16,7 +17,7 @@ public class ChatController {
     }
 
     @PostMapping("/chat")
-    public ChatResponse chat(@RequestBody ChatRequest request) {
+    public ChatResponse chat(@Valid @RequestBody ChatRequest request) {
         String response = chatService.chat(
                 request.personality(),
                 request.message(),
