@@ -3,7 +3,10 @@ package com.rickards.ai.chat.service;
 import com.rickards.ai.chat.model.OpenRouterRequest;
 import com.rickards.ai.chat.model.OpenRouterResponse;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.retry.annotation.Backoff;
+import org.springframework.retry.annotation.Retryable;
 import org.springframework.stereotype.Service;
+import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.RestClient;
 
 import java.util.ArrayList;
@@ -22,7 +25,6 @@ public class ChatService {
 
     private final RestClient restClient = RestClient.create();
 
-    // Minnet, sessionId → lista av meddelanden
     private final Map<String, List<OpenRouterRequest.Message>> history = new ConcurrentHashMap<>();
 
     public String getSystemPrompt(String personality) {
@@ -33,18 +35,20 @@ public class ChatService {
         };
     }
 
+    @Retryable(
+            retryFor = { HttpClientErrorException.TooManyRequests.class },
+            maxAttempts = 3,
+            backoff = @Backoff(delay = 2000, multiplier = 2)
+    )
     public String chat(String personality, String message, String sessionId) {
         String systemPrompt = getSystemPrompt(personality);
 
-        // Hämta eller skapa historik för denna session
         List<OpenRouterRequest.Message> messages = history.computeIfAbsent(
                 sessionId, k -> new ArrayList<>()
         );
 
-        // Lägg till användarens meddelande
         messages.add(new OpenRouterRequest.Message("user", message));
 
-        // Bygg hela meddelandelistan med system prompt först
         List<OpenRouterRequest.Message> fullMessages = new ArrayList<>();
         fullMessages.add(new OpenRouterRequest.Message("system", systemPrompt));
         fullMessages.addAll(messages);
@@ -60,8 +64,6 @@ public class ChatService {
                 .body(OpenRouterResponse.class);
 
         String reply = response.choices().get(0).message().content();
-
-        // Spara AI:ns svar i historiken
         messages.add(new OpenRouterRequest.Message("assistant", reply));
 
         return reply;
