@@ -49,7 +49,7 @@ public class ChatService {
         fullMessages.add(new OpenRouterRequest.Message("system", systemPrompt));
         fullMessages.addAll(messages);
 
-        var request = new OpenRouterRequest("meta-llama/llama-3.3-70b-instruct:free", fullMessages);
+        var request = new OpenRouterRequest("meta-llama/llama-3.3-70b-instruct", fullMessages);
 
         OpenRouterResponse response = restClient.post()
                 .uri(apiUrl)
