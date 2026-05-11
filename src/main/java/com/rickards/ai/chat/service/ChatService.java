@@ -9,6 +9,8 @@ import org.springframework.retry.annotation.Retryable;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.RestClient;
+import org.springframework.web.client.HttpServerErrorException;
+
 
 import java.util.ArrayList;
 import java.util.List;
@@ -39,7 +41,10 @@ public class ChatService {
     }
 
     @Retryable(
-            retryFor = { HttpClientErrorException.TooManyRequests.class },
+            retryFor = {
+                    HttpClientErrorException.TooManyRequests.class,
+                    HttpServerErrorException.ServiceUnavailable.class
+            },
             maxAttempts = 3,
             backoff = @Backoff(delay = 2000, multiplier = 2)
     )

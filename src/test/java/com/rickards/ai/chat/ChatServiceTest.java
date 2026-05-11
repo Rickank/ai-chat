@@ -86,4 +86,33 @@ class ChatServiceTest {
 
         assertEquals("Försök igen lyckades!", response);
     }
+
+    @Test
+    void shouldRetryOn503() {
+        stubFor(post(urlEqualTo("/chat/completions"))
+                .inScenario("retry-503")
+                .whenScenarioStateIs("Started")
+                .willReturn(aResponse().withStatus(503))
+                .willSetStateTo("second-attempt"));
+
+        stubFor(post(urlEqualTo("/chat/completions"))
+                .inScenario("retry-503")
+                .whenScenarioStateIs("second-attempt")
+                .willReturn(okJson("""
+            {
+                "choices": [
+                    {
+                        "message": {
+                            "role": "assistant",
+                            "content": "503 retry lyckades!"
+                        }
+                    }
+                ]
+            }
+            """)));
+
+        String response = chatService.chat("gamer", "hej 503", "session-3");
+
+        assertEquals("503 retry lyckades!", response);
+    }
 }
