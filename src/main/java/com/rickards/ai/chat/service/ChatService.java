@@ -3,6 +3,7 @@ package com.rickards.ai.chat.service;
 import com.rickards.ai.chat.model.OpenRouterRequest;
 import com.rickards.ai.chat.model.OpenRouterResponse;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.retry.annotation.Backoff;
 import org.springframework.retry.annotation.Retryable;
 import org.springframework.stereotype.Service;
@@ -23,7 +24,9 @@ public class ChatService {
     @Value("${openrouter.api.url}")
     private String apiUrl;
 
-    private final RestClient restClient = RestClient.create();
+    private final RestClient restClient = RestClient.builder()
+            .requestFactory(new SimpleClientHttpRequestFactory())
+            .build();
 
     private final Map<String, List<OpenRouterRequest.Message>> history = new ConcurrentHashMap<>();
 
