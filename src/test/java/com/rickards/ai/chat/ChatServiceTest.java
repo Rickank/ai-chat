@@ -57,4 +57,33 @@ class ChatServiceTest {
 
         assertEquals("Hej! Jag är en gamer!", response);
     }
+
+    @Test
+    void shouldRetryOn429() {
+        stubFor(post(urlEqualTo("/chat/completions"))
+                .inScenario("retry")
+                .whenScenarioStateIs("Started")
+                .willReturn(aResponse().withStatus(429))
+                .willSetStateTo("second-attempt"));
+
+        stubFor(post(urlEqualTo("/chat/completions"))
+                .inScenario("retry")
+                .whenScenarioStateIs("second-attempt")
+                .willReturn(okJson("""
+            {
+                "choices": [
+                    {
+                        "message": {
+                            "role": "assistant",
+                            "content": "Försök igen lyckades!"
+                        }
+                    }
+                ]
+            }
+            """)));
+
+        String response = chatService.chat("gamer", "hej igen", "session-2");
+
+        assertEquals("Försök igen lyckades!", response);
+    }
 }
