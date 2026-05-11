@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Chat</title>
+    <link rel="stylesheet" href="/style.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+</head>
+<body>
+
+<div class="chat-root">
+    <div class="chat-header">
+        <span class="chat-header-title">AI_CHAT v1.0</span>
+        <div class="chat-dots">
+            <div class="chat-dot dot-r"></div>
+            <div class="chat-dot dot-y"></div>
+            <div class="chat-dot dot-g"></div>
+        </div>
+    </div>
+
+    <div class="pill-row">
+        <button class="pill-btn active" onclick="selectPersonality('gamer', this)">GAMER</button>
+        <button class="pill-btn" onclick="selectPersonality('coder', this)">CODER</button>
+        <button class="pill-btn" onclick="selectPersonality('default', this)">DEFAULT</button>
+    </div>
+
+    <div class="messages-area" id="messages">
+        <div class="msg-bot">
+            <div class="msg-lbl">// SYSTEM</div>
+            <div class="msg-text">ONLINE. VÄLJ PERSONLIGHET OCH SKRIV ETT MEDDELANDE.<span class="cursor-blink"></span></div>
+        </div>
+    </div>
+
+    <div class="input-area">
+        <span class="input-prompt">&gt;</span>
+        <input
+                class="input-field"
+                id="chat-input"
+                placeholder="skriv här..."
+                onkeydown="if(event.key === 'Enter') sendMsg()"
+        />
+        <button class="send-btn" onclick="sendMsg()">SEND</button>
+    </div>
+</div>
+
+<script>
+    let personality = 'gamer';
+    let sessionId = crypto.randomUUID();
+
+    function selectPersonality(p, el) {
+        personality = p;
+        document.querySelectorAll('.pill-btn').forEach(b => b.classList.remove('active'));
+        el.classList.add('active');
+    }
+
+    function appendMsg(role, text) {
+        const area = document.getElementById('messages');
+        const div = document.createElement('div');
+        div.className = role === 'user' ? 'msg-user' : 'msg-bot';
+
+        const lbl = document.createElement('div');
+        lbl.className = 'msg-lbl';
+        lbl.textContent = role === 'user' ? '// DU' : '// AI';
+
+        const txt = document.createElement('div');
+        txt.className = 'msg-text';
+        txt.textContent = text;
+
+        div.appendChild(lbl);
+        div.appendChild(txt);
+        area.appendChild(div);
+        area.scrollTop = area.scrollHeight;
+    }
+
+    function showTyping() {
+        const area = document.getElementById('messages');
+        const div = document.createElement('div');
+        div.className = 'msg-bot';
+        div.id = 'typing-indicator';
+        div.innerHTML = '<div class="msg-lbl">// AI</div><div class="msg-text"><div class="typing-dots"><span></span><span></span><span></span></div></div>';
+        area.appendChild(div);
+        area.scrollTop = area.scrollHeight;
+    }
+
+    function hideTyping() {
+        const t = document.getElementById('typing-indicator');
+        if (t) t.remove();
+    }
+
+    async function sendMsg() {
+        const input = document.getElementById('chat-input');
+        const msg = input.value.trim();
+        if (!msg) return;
+
+        input.value = '';
+        input.disabled = true;
+        document.querySelector('.send-btn').disabled = true;
+
+        appendMsg('user', msg);
+        showTyping();
+
+        try {
+            const res = await fetch('/api/v1/chat', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ personality, message: msg, sessionId })
+            });
+            const data = await res.json();
+            hideTyping();
+            appendMsg('bot', data.response || data.reply || 'Inget svar.');
+        } catch (e) {
+            hideTyping();
+            appendMsg('bot', 'FEL: KUNDE INTE NÅ AI-TJÄNSTEN.');
+        } finally {
+            input.disabled = false;
+            document.querySelector('.send-btn').disabled = false;
+            input.focus();
+        }
+    }
+</script>
+
+</body>
+</html>

@@ -6,7 +6,10 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestClient;
 
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 
 @Service
 public class ChatService {
@@ -19,6 +22,9 @@ public class ChatService {
 
     private final RestClient restClient = RestClient.create();
 
+    // Minnet, sessionId → lista av meddelanden
+    private final Map<String, List<OpenRouterRequest.Message>> history = new ConcurrentHashMap<>();
+
     public String getSystemPrompt(String personality) {
         return switch (personality) {
             case "gamer" -> "Du är en kroniskt online gamer som använder mycket 1337-speak.";
@@ -30,12 +36,20 @@ public class ChatService {
     public String chat(String personality, String message, String sessionId) {
         String systemPrompt = getSystemPrompt(personality);
 
-        var messages = List.of(
-                new OpenRouterRequest.Message("system", systemPrompt),
-                new OpenRouterRequest.Message("user", message)
+        // Hämta eller skapa historik för denna session
+        List<OpenRouterRequest.Message> messages = history.computeIfAbsent(
+                sessionId, k -> new ArrayList<>()
         );
 
-        var request = new OpenRouterRequest("nvidia/nemotron-3-super-120b-a12b:freee", messages);
+        // Lägg till användarens meddelande
+        messages.add(new OpenRouterRequest.Message("user", message));
+
+        // Bygg hela meddelandelistan med system prompt först
+        List<OpenRouterRequest.Message> fullMessages = new ArrayList<>();
+        fullMessages.add(new OpenRouterRequest.Message("system", systemPrompt));
+        fullMessages.addAll(messages);
+
+        var request = new OpenRouterRequest("meta-llama/llama-3.3-70b-instruct:free", fullMessages);
 
         OpenRouterResponse response = restClient.post()
                 .uri(apiUrl)
@@ -45,6 +59,11 @@ public class ChatService {
                 .retrieve()
                 .body(OpenRouterResponse.class);
 
-        return response.choices().get(0).message().content();
+        String reply = response.choices().get(0).message().content();
+
+        // Spara AI:ns svar i historiken
+        messages.add(new OpenRouterRequest.Message("assistant", reply));
+
+        return reply;
     }
 }
