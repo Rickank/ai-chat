@@ -18,7 +18,7 @@ cd ai-chat
 ### 2. Skapa `src/main/resources/application.properties`
 ```properties
 spring.application.name=ai-chat
-openrouter.api.key=DIN-NYCKEL-HÄR
+openrouter.api.key=${OPENROUTER_API_KEY}
 openrouter.api.url=https://openrouter.ai/api/v1/chat/completions
 springdoc.swagger-ui.path=/swagger-ui.html
 springdoc.api-docs.path=/api-docs
